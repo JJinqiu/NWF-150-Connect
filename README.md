@@ -2,6 +2,8 @@
 
 这是基于 [CarWithin](https://github.com/xmz28/CarWithin) 的个人 iPhone 版本，只保留五羊本田 NWF150 仪表。原始授权和来源见 [LICENSE](LICENSE) 与 [第三方声明](THIRD_PARTY_NOTICES.txt)。
 
+实车联调前请查看[已知问题与验证清单](KNOWN_ISSUES.md)，重点关注画面停更、首帧黑屏和锁屏恢复。
+
 ## 在 Mac 上运行
 
 用 Xcode 打开 [NWF 150 Connect.xcodeproj](NWF%20150%20Connect.xcodeproj)，选择同名 Scheme 和 iPhone 模拟器，按 ⌘R。调试构建的首页有「预览竖屏布局」，只展示比例和静态示意图，不使用 GPS，也不连接仪表。
