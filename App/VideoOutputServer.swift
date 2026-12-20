@@ -57,7 +57,7 @@ final class VideoOutputServer {
             if case .hostPort(let host, _) = connection.endpoint { peer = "\(host)" } else { peer = CWL("未知设备") }
         }
     }
-    /// One cached access unit; `arrivalUs` is when CarWithin received it (monotonic µs).
+    /// One cached access unit; `arrivalUs` is when NWF 150 Connect received it (monotonic µs).
     private struct Frame { let annexB: Data; let sample: Data; let keyframe: Bool; let arrivalUs: UInt64 }
 
     /// Simultaneous viewers (browser or raw). Extra viewers get 503.
@@ -134,34 +134,6 @@ final class VideoOutputServer {
     }
 
     private var mapEnabled = false
-    private var mapCard: CGImage?
-    private var cardSettings = ANTBMSCardConfiguration()
-
-    func updateMapCard(_ image: CGImage?, configuration: ANTBMSCardConfiguration) {
-        queue.async { [weak self] in
-            guard let self else { return }
-            self.mapCard = image
-            self.cardSettings = configuration
-            guard self.mapEnabled else { return }
-            self.sendMapCard(to: self.clients.values.filter { $0.mode == .webSocket })
-        }
-    }
-
-    private func sendMapCard(to viewers: [Client]) {
-        guard mapEnabled, !viewers.isEmpty else { return }
-        var message: [String: Any] = ["type": "mapCard"]
-        if let image = mapCard {
-            let bytes = NSMutableData()
-            guard let dest = CGImageDestinationCreateWithData(bytes, "public.png" as CFString, 1, nil) else { return }
-            CGImageDestinationAddImage(dest, image, nil)
-            guard CGImageDestinationFinalize(dest) else { return }
-            let bounds = CGRect(x: 0, y: 0, width: width, height: height)
-            let frame = cardSettings.overlayFrame(in: bounds, imageSize: CGSize(width: image.width, height: image.height))
-            message["rect"] = [frame.minX / bounds.width, frame.minY / bounds.height, frame.width / bounds.width, frame.height / bounds.height]
-            message["png"] = (bytes as Data).base64EncodedString()
-        }
-        for viewer in viewers { sendJSON(message, to: viewer) }
-    }
 
     func switchBrowserScreen(codec: VideoCodec, map: Bool) {
         queue.async { [weak self] in
@@ -205,7 +177,7 @@ final class VideoOutputServer {
         }
     }
 
-    func stop() { queue.async { [weak self] in self?.stopOnQueue() } }
+    func stop() { queue.async { self.stopOnQueue() } }
 
     // MARK: Listener
 
@@ -404,7 +376,7 @@ final class VideoOutputServer {
         default: content = ("text/html; charset=utf-8", LocalTLSIdentity.setupPage(root: root, port: port))
         }
         sendHTTP(status: "200 OK", contentType: content.0, body: content.1, to: client.connection,
-                 attachment: path == "/carwithin.crt" ? "CarWithin-HTTPS.crt" : nil) { [weak self, weak client] in
+                 attachment: path == "/carwithin.crt" ? "NWF 150 Connect-HTTPS.crt" : nil) { [weak self, weak client] in
             guard let self, let client else { return }; self.close(client, reason: nil)
         }
     }
@@ -432,7 +404,6 @@ final class VideoOutputServer {
         sendJSON(["type": "hello", "page": BrowserReceiverPage.version, "securePort": Int(securePort ?? 0),
                   "controls": CarPlayControl.allCases.map(\.rawValue),
                   "perf": performance.rawValue, "showTouches": showTouches, "audio": browserAudio], to: client)
-        sendMapCard(to: [client])
         report(CWL("{1} 已连接浏览器{2}（共 {3} 台）", [String(describing: client.peer), String(describing: client.secure ? "（HTTPS）" : ""), String(describing: viewerCount)]))
     }
 
@@ -467,7 +438,7 @@ final class VideoOutputServer {
             }
             client.webCodecs = webCodecs
             client.usesAudioClock = browserAudio && object["audioClock"] as? Bool == true
-            sendJSON(["type": "status", "text": CWL("已连接 CarWithin，正在等待关键帧")], to: client)
+            sendJSON(["type": "status", "text": CWL("已连接 NWF 150 Connect，正在等待关键帧")], to: client)
             replayGOP(to: client)
         case "audio":
             client.wantsAudio = client.usesAudioClock && object["enabled"] as? Bool == true
@@ -520,7 +491,7 @@ final class VideoOutputServer {
             let decoder = object["decoder"] as? String == "webcodecs" ? "WebCodecs" : "MSE"
             onStruggling?(client.peer, "\(decoder) \(reason)")
         case "ping":
-            // Clock sync: the page estimates the offset to CarWithin's clock for end-to-end latency.
+            // Clock sync: the page estimates the offset to NWF 150 Connect's clock for end-to-end latency.
             var reply: [String: Any] = ["type": "pong", "s": Double(Self.nowUs())]
             if let t0 = object["t0"] as? Double, t0.isFinite { reply["t0"] = t0 }
             sendJSON(reply, to: client)

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate an Xcode project with the local EasyConn core package for the native iPad/Catalyst app."""
+"""Generate an Xcode project for the NWF 150 Connect iPhone app."""
 import pathlib, hashlib, json, os, plistlib, subprocess
 root = pathlib.Path(__file__).resolve().parents[1]
-project = root / 'TDSCarKit.xcodeproj'; project.mkdir(exist_ok=True)
+project = root / 'NWF 150 Connect.xcodeproj'; project.mkdir(exist_ok=True)
 # Keep local signing choices when regenerating an existing project. Explicit environment
 # overrides also allow fresh checkouts to be configured without editing generated files.
 local_settings = {}
@@ -12,7 +12,7 @@ if existing.exists():
                                check=True, capture_output=True)
     previous = plistlib.loads(converted.stdout)['objects']
     for item in previous.values():
-        if item.get('isa') == 'PBXNativeTarget' and item.get('name') == 'TDSCarKit':
+        if item.get('isa') == 'PBXNativeTarget' and item.get('name') == 'NWF 150 Connect':
             configs = previous[item['buildConfigurationList']]['buildConfigurations']
             local_settings = {previous[key]['name']: previous[key]['buildSettings'] for key in configs}
             break
@@ -22,8 +22,6 @@ objects = []
 def add(key, value): objects.append(f'{uid(key)} = {{ {value} }};'); return uid(key)
 sources = sorted([*root.glob('App/*.swift'), *root.glob('App/*.m'), *root.glob('App/*.c'), *(root / 'Sources/TDSCarKitCore').rglob('*.swift'), *root.glob('Sources/CTDSCarKitCrypto/*.c')])
 refs = []; builds = []
-carlink_config = add('ref:App/CarLinkDirect.xcconfig', 'isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App/CarLinkDirect.xcconfig; sourceTree = "<group>";')
-refs.append(carlink_config)
 for path in sources:
     relative = str(path.relative_to(root))
     filetype = {'.c':'sourcecode.c.c', '.m':'sourcecode.c.objc', '.swift':'sourcecode.swift'}[path.suffix]
@@ -54,20 +52,13 @@ receiver_path = 'App/Localization/Receiver.en.html'
 receiver_ref = add('ref:'+receiver_path, f'isa = PBXFileReference; lastKnownFileType = text.html; path = {q(receiver_path)}; sourceTree = "<group>";')
 refs.append(receiver_ref)
 resource_builds.append(add('build:'+receiver_path, f'isa = PBXBuildFile; fileRef = {receiver_ref};'))
-# Shared supporter snapshot and offline payment codes.
-for path in sorted(root.glob('App/Support/*')):
-    relative = str(path.relative_to(root))
-    filetype = 'text.json' if path.suffix == '.json' else 'image.png'
-    ref = add('ref:'+relative, f'isa = PBXFileReference; lastKnownFileType = {filetype}; path = {q(relative)}; sourceTree = "<group>";')
-    refs.append(ref)
-    resource_builds.append(add('build:'+relative, f'isa = PBXBuildFile; fileRef = {ref};'))
 # Bundle any staged MFi identity files at the app bundle root so the app can load them directly.
 for path in sorted(root.glob('App/BundledIdentity/*')):
     relative = str(path.relative_to(root))
     ref = add('ref:'+relative, f'isa = PBXFileReference; lastKnownFileType = file; path = {q(relative)}; sourceTree = "<group>";')
     refs.append(ref)
     resource_builds.append(add('build:'+relative, f'isa = PBXBuildFile; fileRef = {ref};'))
-product = add('product', 'isa = PBXFileReference; explicitFileType = wrapper.application; path = TDSCarKit.app; sourceTree = BUILT_PRODUCTS_DIR;')
+product = add('product', 'isa = PBXFileReference; explicitFileType = wrapper.application; path = "NWF 150 Connect.app"; sourceTree = BUILT_PRODUCTS_DIR;')
 widget_product = add('widget-product', 'isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = ProjectionWidget.appex; sourceTree = BUILT_PRODUCTS_DIR;')
 widget_path = 'ProjectionWidget/ProjectionWidget.swift'
 widget_ref = add('ref:'+widget_path, f'isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {q(widget_path)}; sourceTree = "<group>";')
@@ -90,15 +81,12 @@ products = add('products', f'isa = PBXGroup; name = Products; children = ({produ
 add('group', f'isa = PBXGroup; children = ({",".join(refs + [products])},); sourceTree = "<group>";')
 add('sources', f'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({",".join(builds)},); runOnlyForDeploymentPostprocessing = 0;')
 add('resources', f'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ({",".join(resource_builds)},); runOnlyForDeploymentPostprocessing = 0;')
-package_ref = add('easyconn-package', 'isa = XCLocalSwiftPackageReference; relativePath = Vendor/OpenCfMotoKit;')
-package_product = add('easyconn-product', f'isa = XCSwiftPackageProductDependency; package = {package_ref}; productName = OpenCfMotoCore;')
-package_build = add('easyconn-build', f'isa = PBXBuildFile; productRef = {package_product};')
-add('frameworks', f'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ({package_build},); runOnlyForDeploymentPostprocessing = 0;')
+add('frameworks', f'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;')
 common = {
-'PRODUCT_NAME':'TDSCarKit', 'PRODUCT_BUNDLE_IDENTIFIER':'local.tds.carkit', 'SWIFT_VERSION':'5.0',
-'IPHONEOS_DEPLOYMENT_TARGET':'16.0', 'MACOSX_DEPLOYMENT_TARGET':'13.3', 'TARGETED_DEVICE_FAMILY':'1,2',
-'SDKROOT':'iphoneos','SUPPORTED_PLATFORMS':'iphoneos iphonesimulator macosx', 'SUPPORTS_MACCATALYST':'YES',
-'SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD':'YES', 'DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER':'NO',
+'PRODUCT_NAME':'NWF 150 Connect', 'PRODUCT_BUNDLE_IDENTIFIER':'local.nwf150.connect', 'SWIFT_VERSION':'5.0',
+'IPHONEOS_DEPLOYMENT_TARGET':'16.0', 'MACOSX_DEPLOYMENT_TARGET':'13.3', 'TARGETED_DEVICE_FAMILY':'1',
+'SDKROOT':'iphoneos','SUPPORTED_PLATFORMS':'iphoneos iphonesimulator', 'SUPPORTS_MACCATALYST':'NO',
+'SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD':'NO', 'DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER':'NO',
 'INFOPLIST_FILE':'App/Info.plist', 'GENERATE_INFOPLIST_FILE':'NO', 'ASSETCATALOG_COMPILER_APPICON_NAME':'AppIcon', 'CODE_SIGN_STYLE':'Automatic', 'CODE_SIGN_ENTITLEMENTS':'$(TDS_WIFI_ENTITLEMENTS)', 'TDS_WIFI_NAME_DETECTION':'NO',
 'SWIFT_OBJC_BRIDGING_HEADER':'App/TDSCarKit-Bridging-Header.h',
 'HEADER_SEARCH_PATHS':'$(SRCROOT)/Sources/CTDSCarKitCrypto/include', 'CLANG_ENABLE_MODULES':'YES',
@@ -110,6 +98,9 @@ for scope in ['project','target']:
     configs=[]
     for name in ['Debug','Release']:
         settings = dict(common) if scope=='target' else {'CLANG_ENABLE_MODULES':'YES'}
+        if scope == 'project' and name == 'Debug':
+            # 模拟器调试时让 App 和扩展与 Swift 包使用同一运行架构，避免请求未生成的模块。
+            settings[q('ONLY_ACTIVE_ARCH[sdk=iphonesimulator*]')] = 'YES'
         if scope=='target':
             for key, environment in [('PRODUCT_BUNDLE_IDENTIFIER', 'TDS_BUNDLE_IDENTIFIER'),
                                      ('DEVELOPMENT_TEAM', 'TDS_DEVELOPMENT_TEAM')]:
@@ -120,10 +111,8 @@ for scope in ['project','target']:
             conditions = 'DEBUG ' if name == 'Debug' else ''
             settings.update({
                 'SWIFT_OPTIMIZATION_LEVEL': '-O', 'DEBUG_INFORMATION_FORMAT': 'dwarf',
-                'SWIFT_ACTIVE_COMPILATION_CONDITIONS': conditions + '$(CARLINK_DIRECT_SWIFT_FLAGS)',
-                'OTHER_LDFLAGS': '$(inherited) $(CARLINK_DIRECT_LINK_FLAGS)',
+                'SWIFT_ACTIVE_COMPILATION_CONDITIONS': conditions.strip(),
             })
-            base_configuration = f' baseConfigurationReference = {carlink_config};'
         configs.append(add(scope+name, 'isa = XCBuildConfiguration; name = '+name+';'+base_configuration+' buildSettings = {'+' '.join(f'{k} = {q(v)};' for k,v in settings.items())+'};'))
     add(scope+'configs', f'isa = XCConfigurationList; buildConfigurations = ({",".join(configs)},); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
 with (root / 'App/Info.plist').open('rb') as version_file:
@@ -135,8 +124,8 @@ for name in ['Debug', 'Release']:
     settings = {
         'PRODUCT_NAME': 'ProjectionWidget', 'PRODUCT_BUNDLE_IDENTIFIER': app_id + '.ProjectionWidget',
         'SWIFT_VERSION': '5.0', 'SDKROOT': 'iphoneos', 'IPHONEOS_DEPLOYMENT_TARGET': '16.2',
-        'MACOSX_DEPLOYMENT_TARGET': '13.3', 'SUPPORTS_MACCATALYST': 'YES',
-        'DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER': 'NO', 'TARGETED_DEVICE_FAMILY': '1,2',
+        'MACOSX_DEPLOYMENT_TARGET': '13.3', 'SUPPORTS_MACCATALYST': 'NO',
+        'DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER': 'NO', 'TARGETED_DEVICE_FAMILY': '1',
         'APPLICATION_EXTENSION_API_ONLY': 'YES', 'CODE_SIGN_STYLE': 'Automatic',
         'DEVELOPMENT_TEAM': team, 'SKIP_INSTALL': 'YES',
         'GENERATE_INFOPLIST_FILE': 'YES', 'INFOPLIST_FILE': 'ProjectionWidget/Info.plist',
@@ -146,12 +135,12 @@ for name in ['Debug', 'Release']:
     widget_configs.append(add('widget'+name, f'isa = XCBuildConfiguration; name = {name}; buildSettings = {{' + ' '.join(f'{k} = {q(v)};' for k,v in settings.items()) + '};'))
 add('widget-configs', f'isa = XCConfigurationList; buildConfigurations = ({",".join(widget_configs)},); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
 add('widget-target', f'isa = PBXNativeTarget; name = ProjectionWidget; productName = ProjectionWidget; productReference = {widget_product}; productType = "com.apple.product-type.app-extension"; buildConfigurationList = {uid("widget-configs")}; buildPhases = ({uid("widget-sources")},{uid("widget-resources")},); buildRules = (); dependencies = ();')
-add('target',f'isa = PBXNativeTarget; name = TDSCarKit; productName = TDSCarKit; packageProductDependencies = ({package_product},); productReference = {product}; productType = "com.apple.product-type.application"; buildConfigurationList = {uid("targetconfigs")}; buildPhases = ({uid("sources")},{uid("frameworks")},{uid("resources")},{uid("embed-extensions")},); buildRules = (); dependencies = ({uid("widget-dependency")},);')
-add('project',f'isa = PBXProject; attributes = {{ LastUpgradeCheck = 1600; }}; buildConfigurationList = {uid("projectconfigs")}; compatibilityVersion = "Xcode 14.0"; developmentRegion = "zh-Hans"; knownRegions = ("zh-Hans", en, Base); mainGroup = {uid("group")}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; packageReferences = ({package_ref},); targets = ({uid("target")},{uid("widget-target")},);')
+add('target',f'isa = PBXNativeTarget; name = "NWF 150 Connect"; productName = "NWF 150 Connect"; packageProductDependencies = (); productReference = {product}; productType = "com.apple.product-type.application"; buildConfigurationList = {uid("targetconfigs")}; buildPhases = ({uid("sources")},{uid("frameworks")},{uid("resources")},{uid("embed-extensions")},); buildRules = (); dependencies = ({uid("widget-dependency")},);')
+add('project',f'isa = PBXProject; attributes = {{ LastUpgradeCheck = 1600; }}; buildConfigurationList = {uid("projectconfigs")}; compatibilityVersion = "Xcode 14.0"; developmentRegion = "zh-Hans"; knownRegions = ("zh-Hans", en, Base); mainGroup = {uid("group")}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; packageReferences = (); targets = ({uid("target")},{uid("widget-target")},);')
 (project/'project.pbxproj').write_text('// !$*UTF8*$!\n{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {\n'+'\n'.join(objects)+f'\n}}; rootObject = {uid("project")}; }}\n')
 schemes=project/'xcshareddata/xcschemes';schemes.mkdir(parents=True,exist_ok=True)
-reference=f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{uid("target")}" BuildableName="TDSCarKit.app" BlueprintName="TDSCarKit" ReferencedContainer="container:TDSCarKit.xcodeproj"/>'
-(schemes/'TDSCarKit.xcscheme').write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
+reference=f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{uid("target")}" BuildableName="NWF 150 Connect.app" BlueprintName="NWF 150 Connect" ReferencedContainer="container:NWF 150 Connect.xcodeproj"/>'
+(schemes/'NWF 150 Connect.xcscheme').write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 <Scheme LastUpgradeVersion="1600" version="1.3">
 <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES"><BuildActionEntries><BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">{reference}</BuildActionEntry></BuildActionEntries></BuildAction>
 <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" allowLocationSimulation="YES"><BuildableProductRunnable runnableDebuggingMode="0">{reference}</BuildableProductRunnable></LaunchAction>

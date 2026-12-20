@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>CarWithin</title>
+<title>NWF 150 Connect</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070b;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
 main{position:relative;width:100%;height:100%}video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}
@@ -22,7 +22,7 @@ main{position:relative;width:100%;height:100%}video,canvas{position:absolute;ins
 </style>
 </head>
 <body><main><video id="video" muted autoplay playsinline disablepictureinpicture disableremoteplayback></video><canvas id="view" hidden></canvas><canvas id="hold" hidden></canvas><div id="touch"></div></main>
-<div id="top"><div id="status" class="badge"><span class="dot"></span><span>Connecting to CarWithin…</span></div><div class="toolbar">
+<div id="top"><div id="status" class="badge"><span class="dot"></span><span>Connecting to NWF 150 Connect…</span></div><div class="toolbar">
   <div class="actions"><a id="fast" class="chip" hidden>Set Up HTTPS</a><button id="statsButton">Stats</button><button id="full">Full Screen</button></div>
   <button id="enableAudio" hidden>Enable Audio</button>
 </div></div>
@@ -77,14 +77,14 @@ function hitch(reason){
 }
 const debug=/[?&]debug=1/.test(location.search);let debugTick=0,received=0;
 let ws=null,fmt=null,shown=false,receiverReady=false,attempt=0,retryTimer=0,firstFrameTimer=0,lastKeyRequest=0,idleTimer=0,bytesIn=0;
-// Clock sync with CarWithin (µs): offset = server − client, best of the lowest-RTT samples.
+// Clock sync with NWF 150 Connect (µs): offset = server − client, best of the lowest-RTT samples.
 let clockOffset=null,bestRtt=Infinity,bestAt=0,latencies=[];
 const nowUs=()=>performance.now()*1000;
 function setStatus(text,state=''){label.textContent=text;statusEl.classList.toggle('ok',state==='ok');statusEl.classList.toggle('bad',state==='bad')}
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
 function report(type,text){send({type,text:String(text).slice(0,300)})}
 // At most one request a second: every forced IDR is ~10× a normal frame, so asking faster than
-// the decoder recovers floods it with keyframes. CarWithin itself resends until one arrives.
+// the decoder recovers floods it with keyframes. NWF 150 Connect itself resends until one arrives.
 function askKey(reason){const now=performance.now();if(now-lastKeyRequest<1000)return;lastKeyRequest=now;send({type:'keyframe',reason})}
 function wake(){document.body.classList.remove('idle');clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(shown)document.body.classList.add('idle')},3000)}
 function holdFrame(){try{if(!useWebCodecs&&video.readyState>=2&&video.videoWidth){hold.width=video.videoWidth;hold.height=video.videoHeight;hold.getContext('2d').drawImage(video,0,0);hold.hidden=false}}catch(e){}}
@@ -273,7 +273,7 @@ viewerBytes[6]=(viewerBytes[6]&15)|64;viewerBytes[8]=(viewerBytes[8]&63)|128;
 const viewerHex=Array.from(viewerBytes,b=>b.toString(16).padStart(2,'0')).join('');
 const viewerID=viewerHex.replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
 function connect(){
- setStatus('Connecting to CarWithin…');
+ setStatus('Connecting to NWF 150 Connect…');
  socketOpenedAt=lastSocketMessageAt=performance.now();
  ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/stream`);ws.binaryType='arraybuffer';
  ws.onopen=()=>{
@@ -289,13 +289,11 @@ function connect(){
  ws.onclose=()=>restart('Connection lost',false);ws.onerror=()=>restart('Connection lost',false);
 }
 function onText(m){
- if(m.type==='mapCard'){updateMapCard(m);return}
  if(m.type==='hello'){
-  updateMapCard({});
   if(m.page!==PAGE_VERSION){location.reload();return}
   if(PERF[m.perf]){perfMode=m.perf;P=PERF[m.perf]}
   showTouches=!!m.showTouches;audioOffered=!!m.audio;ensureAudioPlayback();
-  // Plain HTTP cannot run WebCodecs; offer the HTTPS page when CarWithin serves one.
+  // Plain HTTP cannot run WebCodecs; offer the HTTPS page when NWF 150 Connect serves one.
   if(!canWebCodecs&&location.protocol==='http:'&&m.securePort>0){fastLink.href='/https-setup';fastLink.hidden=false}
   return}
  if(m.type==='pong'){
@@ -361,7 +359,7 @@ function configureWC(m){
   wcConfiguring=false;wcPending=[];
   if(tryMSE(m,'Low-latency decoding unavailable'))return;
   report('error','WebCodecs unavailable: '+e.message);teardown();
-  setStatus(m.name==='H.265'?'This browser cannot play H.265. Switch to H.264 in CarWithin and restart CarPlay.':'This browser cannot decode the current H.264 stream. Try 720P at 30 FPS, or update the head unit’s browser.','bad');
+  setStatus(m.name==='H.265'?'This browser cannot play H.265. Switch to H.264 in NWF 150 Connect and restart CarPlay.':'This browser cannot decode the current H.264 stream. Try 720P at 30 FPS, or update the head unit’s browser.','bad');
   retryTimer=setTimeout(()=>{retryTimer=0;boot()},15000);
  });
 }
@@ -380,7 +378,7 @@ function startDecoder(){
  decoder.configure(wcConfig);wcWaiting=true;submitted=[];
 }
 function draw(f){
- if(view.width!==f.displayWidth||view.height!==f.displayHeight){view.width=f.displayWidth;view.height=f.displayHeight;positionCard()}
+ if(view.width!==f.displayWidth||view.height!==f.displayHeight){view.width=f.displayWidth;view.height=f.displayHeight}
  ctx.drawImage(f,0,0);videoStamp=f.timestamp;videoStampAt=performance.now();
  if(clockOffset!==null){const l=(nowUs()+clockOffset-f.timestamp)/1000;if(l>-50&&l<5000)latencies.push(l)}
  f.close();framesDrawn++;lastDrawAt=performance.now();firstFrame();
@@ -472,7 +470,7 @@ function formatMSE(m){
  report('info',`${navigator.userAgent.slice(0,140)}；MSE ${m.codec} supported=${ok}`);
  if(!ok){
   report('error',`Unsupported: ${mime}`);holdFrame();teardown();
-  setStatus(m.name==='H.265'?'This browser does not support H.265. Switch to H.264 in CarWithin and restart CarPlay.':'This browser does not support the current H.264 stream. Try 720P at 30 FPS, or update the head unit’s browser.','bad');
+  setStatus(m.name==='H.265'?'This browser does not support H.265. Switch to H.264 in NWF 150 Connect and restart CarPlay.':'This browser does not support the current H.264 stream. Try 720P at 30 FPS, or update the head unit’s browser.','bad');
   // Retry slowly: once the iPhone switches codec this page recovers by itself.
   if(!retryTimer)retryTimer=setTimeout(()=>{retryTimer=0;boot()},15000);return}
  try{source=media.addSourceBuffer(mime)}catch(e){restart('Cannot create the decoder: '+e.message);return}
@@ -581,23 +579,6 @@ setInterval(()=>{
 
 // ---------- input ----------
 const fingers=new Map();let nextFingerId=0;
-const mapCard=document.createElement('img');
-mapCard.style.cssText='position:fixed;pointer-events:none;display:none';
-document.querySelector('main').appendChild(mapCard);
-let cardRect;
-function positionCard(){
- if(!cardRect)return;
- const p=picture(),[x,y,w,h]=cardRect;
- Object.assign(mapCard.style,{left:(p.x0+p.w*x)+'px',top:(p.y0+p.h*y)+'px',width:p.w*w+'px',height:p.h*h+'px',display:'block'});
-}
-function updateMapCard(m){
- cardRect=m.rect;
- if(!cardRect){mapCard.style.display='none';return}
- mapCard.src='data:image/png;base64,'+m.png;
- positionCard();
-}
-window.addEventListener('resize',positionCard);
-video.addEventListener('resize',positionCard);
 function picture(){
  const el=useWebCodecs?view:video,r=el.getBoundingClientRect();
  const vw=(useWebCodecs?view.width:video.videoWidth)||16,vh=(useWebCodecs?view.height:video.videoHeight)||9;
@@ -638,7 +619,7 @@ if(preference('localStorage','carplays.stats')==='1'||debug)statsEl.hidden=false
 if(!canWebCodecs&&location.protocol==='https:')report('info','HTTPS page, but the browser has no WebCodecs; using MSE');
 
 // ---------- screen report ----------
-// Pixel size, refresh rate and hardware H.265 support, so CarWithin can size CarPlay to this
+// Pixel size, refresh rate and hardware H.265 support, so NWF 150 Connect can size CarPlay to this
 // screen. Sent on connect and again when the window settles after a resize (fullscreen, split).
 let refreshHz=0,h265Ok=null,resizeTimer=0;
 function measureRefresh(){

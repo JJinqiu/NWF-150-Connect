@@ -3,8 +3,8 @@ import UIKit
 import AppIntents
 
 @available(iOS 16.0, *)
-struct OpenCarWithinIntent: AppIntent {
-    static let title: LocalizedStringResource = "打开 CarWithin"
+struct OpenNWF150Intent: AppIntent {
+    static let title: LocalizedStringResource = "打开 NWF 150 Connect"
     static let openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
@@ -38,7 +38,7 @@ struct StopCarPlayIntent: AppIntent {
 }
 
 @available(iOS 16.0, *)
-struct CarWithinShortcuts: AppShortcutsProvider {
+struct NWF150Shortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: StartLocalCarPlayIntent(), phrases: [
             "\(.applicationName) 启动本机 CarPlay"
@@ -97,6 +97,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             controller.handleProjectionCommand(command)
         }
         if let url = connectionOptions.urlContexts.first?.url { controller.handleProjectionURL(url) }
+    }
+
+    func sceneDidDisconnect(_ scene: UIScene) {
+        receiverController?.disconnect()
+        window = nil
     }
 
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {

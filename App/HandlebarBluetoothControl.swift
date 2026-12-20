@@ -119,7 +119,6 @@ final class HandlebarBluetoothControl {
         }
         if volumeView == nil {
             let view = MPVolumeView(frame: CGRect(x: -300, y: -300, width: 120, height: 30))
-            view.showsRouteButton = false
             view.isUserInteractionEnabled = false
             view.accessibilityElementsHidden = true
             host.addSubview(view)
@@ -141,7 +140,7 @@ final class HandlebarBluetoothControl {
         logSiriAudioState()
         guard siriProbe == nil else { return }
         let timer = Timer(timeInterval: 0.15, repeats: true) { [weak self] _ in
-            self?.pollSiriVolume()
+            MainActor.assumeIsolated { self?.pollSiriVolume() }
         }
         siriProbe = timer
         RunLoop.main.add(timer, forMode: .common)

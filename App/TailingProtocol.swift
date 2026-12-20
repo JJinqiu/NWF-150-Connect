@@ -1,7 +1,7 @@
 // Adapted from xmz28/ninebot_pro: NinebotPro/Networking/TailingProtocol.swift
 import Foundation
 
-/// 台铃 PXC 控制、ReqBase 配套通道和逐帧 JPEG；与九号 RTP 分开。
+/// 仪表的 PXC 控制和媒体通道报文。
 enum TailingProtocol {
     struct Control: Equatable {
         let command: UInt32
@@ -39,18 +39,6 @@ enum TailingProtocol {
         return Control(command: command, identifier: head.uint32LE(12), payload: payload)
     }
 
-    /// MotoPlay waits for an empty, identifier-preserving ack for these notifications.
-    /// Commands that require a response body retain their dedicated handlers.
-    static func zeehoExtensionReply(to request: Control, profile: TailingDisplayProfile) throws -> Data? {
-        guard profile == .zeehoSEPlus || (profile == .zeehoAE4i && request.command == 0x103b0) else { return nil }
-        switch request.command {
-        case 0x103b0, 0x103a0, 0x10470, 0x104a0, 0x10020:
-            return try control(request.command + 1, identifier: request.identifier)
-        default:
-            return nil
-        }
-    }
-
     static func auxiliary(_ command: UInt16, token: UInt32 = 0, payload: Data = Data()) throws -> Data {
         guard payload.count <= 8_192 else { throw TailingError.protocolFailure(CWL("媒体控制帧过长")) }
         var data = Data()
@@ -67,24 +55,6 @@ enum TailingProtocol {
         let payload = try read(length)
         guard payload.count == length else { throw TailingError.protocolFailure(CWL("媒体控制载荷截断")) }
         return Auxiliary(command: head.uint16LE(0), token: head.uint32LE(4), payload: payload)
-    }
-
-    static func mediaConfiguration(size: InstrumentFrameSize, h264: Bool) -> Data {
-        var payload = Data()
-        payload.appendLE(UInt32(h264 ? 2 : 1))
-        payload.appendLE(UInt16(size.width))
-        payload.appendLE(UInt16(size.height))
-        return payload
-    }
-
-    static func jpeg(_ jpeg: Data) throws -> Data {
-        guard jpeg.count >= 4, jpeg.count <= 8 * 1_024 * 1_024,
-              jpeg.starts(with: [0xff, 0xd8]), jpeg.suffix(2) == Data([0xff, 0xd9]) else {
-            throw TailingError.protocolFailure(CWL("JPEG 不完整或过长"))
-        }
-        var data = Data()
-        data.appendLE(UInt32(jpeg.count)); data.append(jpeg)
-        return data
     }
 
     static func h264(_ accessUnit: Data, includePrefix: Bool) throws -> Data {
